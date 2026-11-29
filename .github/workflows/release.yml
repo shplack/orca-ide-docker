@@ -1,0 +1,88 @@
+name: Build and publish image
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "orca-ide version to build (without leading v). Defaults to latest release."
+        required: false
+      force:
+        description: "Rebuild even if the tag already exists"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - entrypoint.sh
+      - .github/workflows/release.yml
+
+env:
+  IMAGE: ghcr.io/shplack/orca-ide
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            tag=$(gh api repos/stablyai/orca/releases/latest --jq .tag_name)
+            version="${tag#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check whether image already exists
+        id: exists
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decide
+        id: go
+        run: |
+          if [ "${{ steps.exists.outputs.exists }}" = "false" ] \
+            || [ "${{ github.event_name }}" = "push" ] \
+            || [ "${{ inputs.force }}" = "true" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:${{ steps.v.outputs.version }} already published; nothing to do."
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.go.outputs.build == 'true'
+
+      - uses: docker/build-push-action@v7
+        if: steps.go.outputs.build == 'true'
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: ORCA_IDE_VERSION=${{ steps.v.outputs.version }}
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.v.outputs.version }}
+            ${{ env.IMAGE }}:latest
