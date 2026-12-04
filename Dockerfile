@@ -24,6 +24,7 @@ RUN export DEBIAN_FRONTEND=noninteractive \
 ENV HOME=/orca
 ENV WORKSPACES_DIR=${HOME}/workspaces
 ENV BASH_ENV=${HOME}/.bash_env
+ENV PATH=${HOME}/.local/bin:${PATH}
 
 RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
     && apt-get clean \
