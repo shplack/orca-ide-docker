@@ -25,6 +25,10 @@ ENV HOME=/orca
 ENV WORKSPACES_DIR=${HOME}/workspaces
 ENV BASH_ENV=${HOME}/.bash_env
 
+RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN mkdir -p "${WORKSPACES_DIR}" && chmod -R 777 "${HOME}"
 
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
