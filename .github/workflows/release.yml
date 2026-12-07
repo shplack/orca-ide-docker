@@ -17,6 +17,7 @@ on:
     paths:
       - Dockerfile
       - entrypoint.sh
+      - tests/**
       - .github/workflows/release.yml
 
 env:
@@ -87,12 +88,33 @@ jobs:
       - uses: docker/setup-buildx-action@v4
         if: steps.go.outputs.build == 'true'
 
-      - uses: docker/build-push-action@v7
+      - name: Build image for smoke test
         if: steps.go.outputs.build == 'true'
-        with:
-          context: .
-          platforms: linux/amd64
-          push: true
-          provenance: false
-          build-args: ORCA_IDE_VERSION=${{ steps.v.outputs.version }}
-          tags: ${{ steps.tags.outputs.list }}
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          SMOKE_TAG: ${{ env.IMAGE }}:smoke-${{ github.run_id }}
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --load \
+            --tag "$SMOKE_TAG" \
+            --build-arg "ORCA_IDE_VERSION=$VERSION" \
+            .
+
+      - name: Smoke test image
+        if: steps.go.outputs.build == 'true'
+        env:
+          SMOKE_TAG: ${{ env.IMAGE }}:smoke-${{ github.run_id }}
+        run: ./tests/smoke-test-image.sh "$SMOKE_TAG"
+
+      - name: Push tested image
+        if: steps.go.outputs.build == 'true'
+        env:
+          SMOKE_TAG: ${{ env.IMAGE }}:smoke-${{ github.run_id }}
+          TAGS: ${{ steps.tags.outputs.list }}
+        run: |
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            docker tag "$SMOKE_TAG" "$tag"
+            docker push "$tag"
+          done <<< "$TAGS"
