@@ -16,14 +16,13 @@ ADD https://github.com/cli/cli/releases/download/v${GITHUB_CLI_VERSION}/gh_${GIT
 
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git /tmp/orca-ide.deb /tmp/gh.deb \
+    && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils /tmp/orca-ide.deb /tmp/gh.deb \
     && rm -f /tmp/orca-ide.deb /tmp/gh.deb \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
 ENV HOME=/orca
 ENV WORKSPACES_DIR=${HOME}/workspaces
-ENV BASH_ENV=${HOME}/.bash_env
 ENV PATH=${HOME}/.local/bin:${PATH}
 
 RUN curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash \
@@ -38,8 +37,15 @@ WORKDIR ${HOME}
 
 ARG NVM_VERSION=0.41.0
 ARG NODE_VERSION=--lts
-ENV NVM_VERSION=${NVM_VERSION} \
-    NODE_VERSION=${NODE_VERSION}
+
+RUN curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" \
+    | PROFILE=/dev/null bash \
+    && source "${HOME}/.nvm/nvm.sh" \
+    && nvm install "${NODE_VERSION}" \
+    && node_bin="$(dirname "$(command -v node)")" \
+    && ln -s "${node_bin}/node" /usr/local/bin/node \
+    && ln -s "${node_bin}/npm" /usr/local/bin/npm \
+    && ln -s "${node_bin}/npx" /usr/local/bin/npx
 
 ENV ORCA_IDE_PORT=6768
 ENV ORCA_IDE_PAIRING_ADDRESS=ws://localhost:${ORCA_IDE_PORT}
