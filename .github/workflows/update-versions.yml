@@ -1,0 +1,48 @@
+name: Update dependency versions
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update pinned versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-versions.py
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test updater
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.changes.outputs.changed == 'true'
+
+      - name: Build and smoke-test updated image
+        if: steps.changes.outputs.changed == 'true'
+        run: ./tests/smoke-test-image.sh
+
+      - name: Create update pull request
+        if: steps.changes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: automated/update-versions
+          delete-branch: true
+          commit-message: "Update dependency versions"
+          title: "Update dependency versions"
+          body: "Updates pinned image and GitHub Actions versions to their latest stable releases. The updated image passed the smoke test before this pull request was created."
