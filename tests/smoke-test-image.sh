@@ -17,3 +17,13 @@ docker run --rm --entrypoint /bin/bash "$image" -euo pipefail -c '
   output="$(npx --yes --package cowsay@1.6.0 cowsay orca-node-smoke-test)"
   [[ "$output" == *orca-node-smoke-test* ]]
 '
+
+docker run --rm --tmpfs /orca:rw,mode=1777 --user 1000:1000 \
+  --entrypoint /bin/bash "$image" -ic '
+  set -euo pipefail
+  node --version
+  npm --version
+  npx --version
+  nvm --version
+  [[ "$NVM_DIR" == "$HOME/.nvm" ]]
+'

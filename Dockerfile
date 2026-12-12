@@ -38,14 +38,17 @@ WORKDIR ${HOME}
 ARG NVM_VERSION=0.41.0
 ARG NODE_VERSION=--lts
 
-RUN curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" \
+RUN export NVM_DIR=/opt/nvm \
+    && mkdir -p "${NVM_DIR}" \
+    && curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh" \
     | PROFILE=/dev/null bash \
-    && source "${HOME}/.nvm/nvm.sh" \
+    && source "${NVM_DIR}/nvm.sh" \
     && nvm install "${NODE_VERSION}" \
     && node_bin="$(dirname "$(command -v node)")" \
     && ln -s "${node_bin}/node" /usr/local/bin/node \
     && ln -s "${node_bin}/npm" /usr/local/bin/npm \
-    && ln -s "${node_bin}/npx" /usr/local/bin/npx
+    && ln -s "${node_bin}/npx" /usr/local/bin/npx \
+    && printf '\nexport NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"\n. /opt/nvm/nvm.sh --no-use\n' >> /etc/bash.bashrc
 
 ENV ORCA_IDE_PORT=6768
 ENV ORCA_IDE_PAIRING_ADDRESS=ws://localhost:${ORCA_IDE_PORT}

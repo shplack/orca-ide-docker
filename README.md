@@ -1,6 +1,6 @@
 # Orca IDE Docker image
 
-The image includes Orca IDE, GitHub CLI, Azure CLI and Node.js (with npm and npx).
+The image includes Orca IDE, GitHub CLI, Azure CLI and Node.js (with npm and npx). Interactive Bash shells also provide nvm, which installs user-managed Node versions under `~/.nvm`; the bundled Node remains available when the home directory is mounted.
 
 Run `./tests/smoke-test-image.sh` to build and smoke-test the image locally with Docker. Pass an image tag to test an existing image instead.
 
