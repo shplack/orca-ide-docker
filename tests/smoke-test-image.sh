@@ -12,6 +12,8 @@ docker run --rm --entrypoint /bin/bash "$image" -euo pipefail -c '
   node --version
   npm --version
   npx --version
+  unzip -v
+  zip -v
   output="$(npx --yes --package cowsay@1.6.0 cowsay orca-node-smoke-test)"
   [[ "$output" == *orca-node-smoke-test* ]]
 '

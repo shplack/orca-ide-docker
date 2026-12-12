@@ -16,7 +16,7 @@ ADD https://github.com/cli/cli/releases/download/v${GITHUB_CLI_VERSION}/gh_${GIT
 
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils /tmp/orca-ide.deb /tmp/gh.deb \
+    && apt-get install -y --no-install-recommends ca-certificates curl git unzip zip xz-utils /tmp/orca-ide.deb /tmp/gh.deb \
     && rm -f /tmp/orca-ide.deb /tmp/gh.deb \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
