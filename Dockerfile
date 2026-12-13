@@ -16,8 +16,18 @@ ADD https://github.com/cli/cli/releases/download/v${GITHUB_CLI_VERSION}/gh_${GIT
 
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git iproute2 lsof unzip zip xz-utils /tmp/orca-ide.deb /tmp/gh.deb \
+    && apt-get install -y --no-install-recommends ca-certificates curl fuse-overlayfs git iproute2 lsof slirp4netns tini uidmap unzip zip xz-utils /tmp/orca-ide.deb /tmp/gh.deb \
     && rm -f /tmp/orca-ide.deb /tmp/gh.deb \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN install -m 0755 -d /etc/apt/keyrings \
+    && curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc \
+    && chmod a+r /etc/apt/keyrings/docker.asc \
+    && source /etc/os-release \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker-buildx-plugin docker-ce docker-ce-cli docker-ce-rootless-extras docker-compose-plugin \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -53,5 +63,23 @@ RUN export NVM_DIR=/opt/nvm \
 ENV ORCA_IDE_PORT=6768
 ENV ORCA_IDE_PAIRING_ADDRESS=ws://localhost:${ORCA_IDE_PORT}
 
+ARG ORCA_UID=568
+ARG ORCA_GID=568
+
+RUN groupadd --gid "${ORCA_GID}" orca \
+    && touch /etc/subuid /etc/subgid \
+    && useradd --system --uid "${ORCA_UID}" --gid "${ORCA_GID}" --home-dir "${HOME}" --no-create-home --shell /bin/bash orca \
+    && usermod --add-subuids 1000000-1065535 --add-subgids 1000000-1065535 orca \
+    && grep -q '^orca:' /etc/subuid \
+    && grep -q '^orca:' /etc/subgid \
+    && mkdir -p /var/lib/docker "/run/user/${ORCA_UID}" \
+    && chown orca:orca "${HOME}" /var/lib/docker "/run/user/${ORCA_UID}" \
+    && chmod 700 "/run/user/${ORCA_UID}"
+
+ENV XDG_RUNTIME_DIR=/run/user/${ORCA_UID}
+ENV DOCKER_HOST=unix:///run/user/${ORCA_UID}/docker.sock
+
+VOLUME /var/lib/docker
+USER orca
 EXPOSE ${ORCA_IDE_PORT}
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/entrypoint.sh"]
