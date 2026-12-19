@@ -8,8 +8,8 @@ LABEL org.opencontainers.image.source="https://github.com/shplack/orca-ide-docke
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-ARG ORCA_IDE_VERSION=1.4.279
-ARG GITHUB_CLI_VERSION=2.106.0
+ARG ORCA_IDE_VERSION=1.4.314
+ARG GITHUB_CLI_VERSION=2.108.0
 
 ADD https://github.com/stablyai/orca/releases/download/v${ORCA_IDE_VERSION}/orca-ide_${ORCA_IDE_VERSION}_amd64.deb /tmp/orca-ide.deb
 ADD https://github.com/cli/cli/releases/download/v${GITHUB_CLI_VERSION}/gh_${GITHUB_CLI_VERSION}_linux_amd64.deb /tmp/gh.deb
@@ -45,7 +45,7 @@ COPY --chmod=755 entrypoint.sh /entrypoint.sh
 
 WORKDIR ${HOME}
 
-ARG NVM_VERSION=0.41.0
+ARG NVM_VERSION=0.42.0
 ARG NODE_VERSION=--lts
 
 RUN export NVM_DIR=/opt/nvm \
