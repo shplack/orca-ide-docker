@@ -8,7 +8,7 @@ LABEL org.opencontainers.image.source="https://github.com/shplack/orca-ide-docke
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-ARG ORCA_IDE_VERSION=1.4.314
+ARG ORCA_IDE_VERSION=1.4.325
 ARG GITHUB_CLI_VERSION=2.108.0
 
 ADD https://github.com/stablyai/orca/releases/download/v${ORCA_IDE_VERSION}/orca-ide_${ORCA_IDE_VERSION}_amd64.deb /tmp/orca-ide.deb
